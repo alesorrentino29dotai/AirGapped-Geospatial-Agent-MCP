@@ -141,11 +141,13 @@ AirGapped-Geospatial-Agent-MCP/
   ```
 
 ### 5.2 Stage the model (one-time, on a connected host)
-The runtime is air-gapped, so the model snapshot is pre-staged into `./models`:
+The runtime is air-gapped (`HF_HUB_OFFLINE=1`), so the model snapshot is
+pre-staged into `./models` in the **HF cache layout** vLLM resolves offline.
+Point `HF_HOME` at `./models` so the download lands at
+`./models/hub/models--Qwen--Qwen2.5-7B-Instruct-AWQ/snapshots/<rev>/...`:
 ```bash
-pip install "huggingface_hub[cli]"
-huggingface-cli download Qwen/Qwen2.5-7B-Instruct-AWQ \
-  --local-dir ./models/hub/models--Qwen--Qwen2.5-7B-Instruct-AWQ
+pip install -U "huggingface_hub[cli]"
+HF_HOME="$(pwd)/models" huggingface-cli download Qwen/Qwen2.5-7B-Instruct-AWQ
 ```
 Then physically transfer `./models` (and a `./wheelhouse`, see below) to the
 air-gapped host.
@@ -216,17 +218,30 @@ Coverage:
 
 ## 8. Terminal Demo
 
-<!-- ────────────────────────────────────────────────────────────────────────
-  DEMO TAPE PLACEHOLDER
-  Embed an asciinema / VHS recording of the live pipeline here.
+End-to-end run over the bundled sample reports — stack bring-up, baseline seed,
+extraction, and live anomaly verdicts (**Dark Vessel Movement** + **Tactical
+Asset Concentration**), with zero network egress:
 
-  Record with:   asciinema rec demo.cast   (or: vhs demo.tape)
-  Then replace the block below with the player embed / GIF link.
-──────────────────────────────────────────────────────────────────────────── -->
+![Air-Gapped Geospatial Agent demo](assets/demo.gif)
 
+> 🎞️ **Video (MP4):** [`assets/demo.mp4`](assets/demo.mp4)
+
+The recording is reproducible from source — it drives the **real** detection
+stack (real 8-D feature vectors, real cosine retrieval, the real three
+detectors) via `scripts/demo.py`, with the LLM stubbed by an offline rule-based
+extractor so no GPU is needed to record. Regenerate with
+[Charmbracelet VHS](https://github.com/charmbracelet/vhs):
+
+```bash
+vhs demo.tape          # writes assets/demo.gif and assets/demo.mp4
+# or just run the demo live in your terminal:
+python scripts/demo.py
 ```
-[ ▶ paste your terminal demo tape here — e.g. ![demo](docs/demo.gif) ]
-```
+
+> **Live GPU run:** swap the offline extractor for the vLLM Extractor agent by
+> bringing the stack up (`make up`) and running `make run` — the LangGraph
+> workflow then performs schema-guided extraction on the RTX 5070 before the
+> identical anomaly stage shown above.
 
 ---
 
