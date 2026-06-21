@@ -1,0 +1,7 @@
+{
+  "report_id": "RECCE-2026-0617-014",
+  "classification": "UNCLASS//FOUO (synthetic)",
+  "narrative": "At 0312Z on 17 JUN 2026, EO/SAR collection over the northern approaches identified a single shipping vessel transiting at 36.1402N, 18.9981E. The contact's AIS transponder returned no signal across three consecutive passes and is assessed as deliberately disabled. Vessel heading 045T, no logistical escort observed. Area of operations: NORTHERN_APPROACHES restricted corridor.",
+  "sensor": "EO/SAR composite",
+  "collected_by": "ORBITAL-7"
+}

@@ -1,0 +1,104 @@
+# ===========================================================================
+# Air-Gapped Tactical Deployment — service mesh
+#
+#   vllm    : GPU model server (RTX 5070 Laptop) exposing an OpenAI-compatible API
+#   qdrant  : local vector database for historical baselines
+#   agent   : the LangGraph multi-agent pipeline + MCP data bridge
+#
+# Network posture: a single *internal* user-defined bridge with NO host port
+# publishing on vllm/qdrant. Only the agent reaches them, and nothing reaches
+# the internet. `internal: true` on the data network forbids egress entirely.
+# ===========================================================================
+services:
+  # -------------------------------------------------------------------------
+  # vLLM — high-throughput, paged-attention model server on the RTX 5070.
+  # -------------------------------------------------------------------------
+  vllm:
+    image: vllm/vllm-openai:latest
+    runtime: nvidia            # requires NVIDIA Container Toolkit on the host
+    command:
+      - "--model=Qwen/Qwen2.5-7B-Instruct-AWQ"
+      - "--quantization=awq_marlin"          # 4-bit AWQ -> fits the 8GB laptop GPU
+      - "--dtype=float16"
+      # --- VRAM budget tuning for the RTX 5070 Laptop (8 GB GDDR7) ---
+      - "--gpu-memory-utilization=0.75"      # ~6 GB headroom; leaves room for the desktop/compositor
+      - "--max-model-len=4096"               # bounds the KV-cache footprint
+      - "--max-num-seqs=16"                   # throughput vs. latency knob for batched recce ingestion
+      - "--enforce-eager=false"               # CUDA graphs on for steady-state latency
+      - "--served-model-name=Qwen/Qwen2.5-7B-Instruct-AWQ"
+    environment:
+      # Offline: serve only from the locally-mounted model snapshot.
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+      - HF_HOME=/models
+    volumes:
+      - ./models:/models                      # pre-staged HF snapshot (see README)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    # Keep CUDA graphs/IPC happy on a single-GPU laptop.
+    ipc: host
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:8000/health'); sys.exit(0)"]
+      interval: 20s
+      timeout: 5s
+      retries: 30
+      start_period: 180s        # model load on a laptop GPU can take a while
+    networks:
+      - airgap
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------------
+  # Qdrant — local vector store. No ports published to the host.
+  # -------------------------------------------------------------------------
+  qdrant:
+    image: qdrant/qdrant:latest
+    volumes:
+      - ./qdrant_storage:/qdrant/storage
+    environment:
+      - QDRANT__SERVICE__ENABLE_TLS=false
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - airgap
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------------
+  # Agent — the Python pipeline. CPU-only; talks to vllm + qdrant over airgap.
+  # -------------------------------------------------------------------------
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      - VLLM_BASE_URL=http://vllm:8000/v1
+      - QDRANT_URL=http://qdrant:6333
+      - MCP_DATA_ROOT=/data
+    volumes:
+      - ./data:/data:ro          # read-only by default. To persist findings, switch to
+                                  # `./data:/data` (rw) AND set MCP_ALLOW_WRITE=true in .env.
+      - ./scripts:/app/scripts:ro
+    depends_on:
+      vllm:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    networks:
+      - airgap
+    # Default role: idle health loop. Drive real work with `docker compose run`.
+    command: ["health"]
+    restart: "no"
+
+networks:
+  airgap:
+    driver: bridge
+    internal: true               # <-- no route to the internet from any service

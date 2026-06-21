@@ -1,0 +1,65 @@
+[
+  {
+    "latitude": 36.10,
+    "longitude": 18.95,
+    "target_type": "shipping_vessel",
+    "timestamp": "2026-05-01T03:00:00Z",
+    "asset_count": 1,
+    "region": "NORTHERN_APPROACHES",
+    "ais_active": true
+  },
+  {
+    "latitude": 36.15,
+    "longitude": 19.02,
+    "target_type": "shipping_vessel",
+    "timestamp": "2026-05-03T11:00:00Z",
+    "asset_count": 1,
+    "region": "NORTHERN_APPROACHES",
+    "ais_active": true
+  },
+  {
+    "latitude": 41.01,
+    "longitude": 28.97,
+    "target_type": "military_ground",
+    "timestamp": "2026-05-04T09:00:00Z",
+    "asset_count": 5,
+    "region": "EASTERN_STAGING",
+    "ais_active": null
+  },
+  {
+    "latitude": 41.02,
+    "longitude": 28.98,
+    "target_type": "military_ground",
+    "timestamp": "2026-05-06T09:30:00Z",
+    "asset_count": 4,
+    "region": "EASTERN_STAGING",
+    "ais_active": null
+  },
+  {
+    "latitude": 41.01,
+    "longitude": 28.99,
+    "target_type": "military_ground",
+    "timestamp": "2026-05-09T10:00:00Z",
+    "asset_count": 6,
+    "region": "EASTERN_STAGING",
+    "ais_active": null
+  },
+  {
+    "latitude": 41.03,
+    "longitude": 28.96,
+    "target_type": "military_ground",
+    "timestamp": "2026-05-12T08:30:00Z",
+    "asset_count": 5,
+    "region": "EASTERN_STAGING",
+    "ais_active": null
+  },
+  {
+    "latitude": 35.88,
+    "longitude": 14.50,
+    "target_type": "infrastructure",
+    "timestamp": "2026-04-20T12:00:00Z",
+    "asset_count": 1,
+    "region": "SOUTHERN_PORT",
+    "ais_active": null
+  }
+]
